@@ -1,0 +1,7 @@
+config.json
+*.log
+results*.jsonl
+zeros.json
+probe*.mjs
+run*.mjs
+node_modules/
