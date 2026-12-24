@@ -33,7 +33,7 @@
 
 ```bash
 taskkill //IM quark.exe //F
-cmd //c start "" "D:\Quark\quark.exe" --remote-debugging-port=9222
+cmd //c start "" "<夸克安装路径>\quark.exe" --remote-debugging-port=9222
 ```
 
 验证：`curl http://127.0.0.1:9222/json/version` 返回 JSON 即成功。
