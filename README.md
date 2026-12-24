@@ -81,7 +81,7 @@ for id in <id1> <id2> <id3>; do node grind.mjs $id; done
 ## 文件结构
 
 ```
-cdp.mjs           极简 CDP 客户端(手写 WS 帧): cdpEval / cdpClick / listTargets / closePageTarget
+cdp.mjs           极简 CDP 客户端(手写 WS 帧): cdpEval / cdpClick / cdpType / listTargets / closePageTarget
 autoAnswer.mjs    业务管线: 导航→答题→提交→读解析→重做 (课程ID从 config.json 读)
 grind2.mjs        核心求解循环: attemptWithItems(items) / getRefItems() / allCorrect()
 grind.mjs         CLI 入口: 刷单个知识点到全对(带自愈重试)
