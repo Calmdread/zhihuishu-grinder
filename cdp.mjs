@@ -125,6 +125,39 @@ export async function cdpClick(urlMatch, findExpr, { timeoutMs = 20000 } = {}) {
   }
 }
 
+// Real (trusted) keyboard typing into the currently focused element.
+// Focus the target input first via cdpClick.
+export async function cdpType(urlMatch, text, { timeoutMs = 20000 } = {}) {
+  const targets = await listTargets();
+  const t = targets.find((x) => x.type === "page" && x.url.includes(urlMatch));
+  if (!t) throw new Error(`target not found for: ${urlMatch}`);
+  const ws = await wsConnect(t.webSocketDebuggerUrl);
+  const waiters = [];
+  ws.on("data", makeFrameParser((s) => {
+    let d; try { d = JSON.parse(s); } catch { return; }
+    const wi = waiters.findIndex((w) => w.id === d.id);
+    if (wi >= 0) { waiters[wi].resolve(d); waiters.splice(wi, 1); }
+  }));
+  let nextId = 1;
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    const timer = setTimeout(() => reject(new Error("cdp timeout " + method)), timeoutMs);
+    waiters.push({ id, resolve: (d) => { clearTimeout(timer); resolve(d); } });
+    sendText(ws, JSON.stringify({ id, method, params }));
+  });
+  try {
+    // 清空已有内容(Ctrl+A + Backspace)再插入
+    await send("Input.dispatchKeyEvent", { type: "keyDown", modifiers: 2, code: "KeyA", windowsVirtualKeyCode: 65 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", modifiers: 2, code: "KeyA", windowsVirtualKeyCode: 65 });
+    await send("Input.dispatchKeyEvent", { type: "keyDown", code: "Backspace", windowsVirtualKeyCode: 8 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", code: "Backspace", windowsVirtualKeyCode: 8 });
+    await send("Input.insertText", { text });
+    return true;
+  } finally {
+    try { ws.destroy(); } catch {}
+  }
+}
+
 // Evaluate an expression in the page whose URL contains `urlMatch`.
 // Returns the JSON-ified result value. `awaitPromise` supports async page code.
 export async function cdpEval(urlMatch, expression, { timeoutMs = 20000, awaitPromise = false } = {}) {
